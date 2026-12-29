@@ -1,0 +1,39 @@
+name: upload-assets
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download assets
+        run: |
+          set -e
+          mkdir -p apk source
+          curl -fL -o apk/SshRemote-2.6-android.apk "https://aka.doubaocdn.com/s/r9PfAiurGH"
+          curl -fL -o apk/SshRemote-2.5-android.apk "https://aka.doubaocdn.com/s/JAr9tT3IwX"
+          curl -fL -o apk/SshRemote-2.4-android.apk "https://aka.doubaocdn.com/s/n5WxVAe9wT"
+          curl -fL -o apk/SshRemote-2.2-android.apk "https://aka.doubaocdn.com/s/eR7S6cRiNL"
+          curl -fL -o apk/SshRemote-2.1-android.apk "https://aka.doubaocdn.com/s/7m5aydTQT8"
+          curl -fL -o apk/SshRemote-2.0-android.apk "https://aka.doubaocdn.com/s/sSC7KjTN0y"
+          curl -fL -o source/SshRemote-2.6-src.zip "https://aka.doubaocdn.com/s/UMs4lssUKu"
+          ls -l apk source
+      - name: Commit files
+        run: |
+          set -e
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add apk source
+          git commit -m "chore: add SshRemote apk builds and source [skip ci]"
+          git push
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.6 apk/*.apk source/SshRemote-2.6-src.zip --title "SshRemote 2.6 (Android)" --notes "Android APK builds and source archive for SshRemote 2.6" || true
