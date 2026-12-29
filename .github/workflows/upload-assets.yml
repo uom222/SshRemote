@@ -15,24 +15,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Do all
+      - name: Download
         run: |
-          exec > /tmp/log 2>&1
-          set -x
           mkdir -p apk source
-          curl -fL -o apk/SshRemote-2.6-android.apk "https://aka.doubaocdn.com/s/r9PfAiurGH"
-          curl -fL -o apk/SshRemote-2.5-android.apk "https://aka.doubaocdn.com/s/JAr9tT3IwX"
-          curl -fL -o apk/SshRemote-2.4-android.apk "https://aka.doubaocdn.com/s/n5WxVAe9wT"
-          curl -fL -o apk/SshRemote-2.2-android.apk "https://aka.doubaocdn.com/s/eR7S6cRiNL"
-          curl -fL -o apk/SshRemote-2.1-android.apk "https://aka.doubaocdn.com/s/7m5aydTQT8"
-          curl -fL -o apk/SshRemote-2.0-android.apk "https://aka.doubaocdn.com/s/sSC7KjTN0y"
-          curl -fL -o source/SshRemote-2.6-src.zip "https://aka.doubaocdn.com/s/UMs4lssUKu"
-          ls -l apk source
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-          git add -A
-          git commit -m "chore: add apk builds and source [skip ci]"
-          git push origin main
-          gh release create v2.6 apk/*.apk source/SshRemote-2.6-src.zip --title "SshRemote 2.6 (Android)" --notes "Android APK builds and source archive" || true
-          set +x
-          tail -c 3000 /tmp/log | curl -s -d @- "https://ntfy.sh/$TOPIC"
+          {
+            echo "== download =="
+            curl -fL -o apk/SshRemote-2.6-android.apk "https://aka.doubaocdn.com/s/r9PfAiurGH"; echo "rc_26=$?"
+            curl -fL -o apk/SshRemote-2.5-android.apk "https://aka.doubaocdn.com/s/JAr9tT3IwX"; echo "rc_25=$?"
+            curl -fL -o apk/SshRemote-2.4-android.apk "https://aka.doubaocdn.com/s/n5WxVAe9wT"; echo "rc_24=$?"
+            curl -fL -o apk/SshRemote-2.2-android.apk "https://aka.doubaocdn.com/s/eR7S6cRiNL"; echo "rc_22=$?"
+            curl -fL -o apk/SshRemote-2.1-android.apk "https://aka.doubaocdn.com/s/7m5aydTQT8"; echo "rc_21=$?"
+            curl -fL -o apk/SshRemote-2.0-android.apk "https://aka.doubaocdn.com/s/sSC7KjTN0y"; echo "rc_20=$?"
+            curl -fL -o source/SshRemote-2.6-src.zip "https://aka.doubaocdn.com/s/UMs4lssUKu"; echo "rc_src=$?"
+            ls -l apk source
+          } 2>&1 | tee /tmp/dl.log
+      - name: Commit
+        run: |
+          {
+            echo "== commit =="
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config user.name "github-actions[bot]"
+            git add -A
+            git commit -m "chore: add apk builds and source [skip ci]"; echo "rc_commit=$?"
+            git push origin main; echo "rc_push=$?"
+            gh release create v2.6 apk/*.apk source/SshRemote-2.6-src.zip --title "SshRemote 2.6 (Android)" --notes "Android APK builds and source archive"; echo "rc_release=$?"
+          } 2>&1 | tee /tmp/ci.log
+      - name: Report
+        if: always()
+        run: |
+          { echo "run ${{ github.run_id }}"; tail -c 1500 /tmp/dl.log 2>/dev/null; echo "----"; tail -c 1500 /tmp/ci.log 2>/dev/null; } | curl -s --data-binary @- "https://ntfy.sh/$TOPIC"
